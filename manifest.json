@@ -1,0 +1,9 @@
+{
+  "name": "Tax Calculator 2024-2025",
+  "short_name": "Tax Calculator",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f7f3",
+  "theme_color": "#1f7a5a",
+  "description": "A mobile-friendly dynamic tax calculator based on the reference worksheet."
+}

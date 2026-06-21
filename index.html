@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f7a5a">
+  <link rel="manifest" href="manifest.json">
+  <title>Tax Calculator 2024-2025</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f3;
+      --panel: #ffffff;
+      --text: #202421;
+      --muted: #657067;
+      --line: #d9dfd7;
+      --accent: #1f7a5a;
+      --accent-dark: #14563f;
+      --soft: #eaf4ee;
+      --warn: #9a5a00;
+      --shadow: 0 10px 28px rgba(28, 43, 35, 0.08);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-width: 320px;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .metric .value {
+      font-size: clamp(22px, 2.8vw, 32px);
+      font-weight: 800;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .metric .note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 0.65fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .section-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px;
+      text-align: right;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f1f5ef;
+      color: #344037;
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 2;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fbfcfa;
+    }
+
+    tbody tr.total td,
+    tfoot td {
+      background: var(--soft);
+      font-weight: 800;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-width: 84px;
+      border: 1px solid #cbd4ca;
+      border-radius: 6px;
+      padding: 8px;
+      font: inherit;
+      color: var(--text);
+      background: #ffffff;
+      text-align: right;
+    }
+
+    input[type="text"],
+    input[type="month"],
+    input[type="date"] {
+      text-align: left;
+    }
+
+    .compact-input {
+      min-width: 64px;
+    }
+
+    .form-grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    label span {
+      color: var(--muted);
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .result-row strong:last-child {
+      text-align: right;
+    }
+
+    .result-row.highlight {
+      background: var(--soft);
+      font-size: 16px;
+    }
+
+    .negative {
+      color: #b42318;
+    }
+
+    .positive {
+      color: var(--accent-dark);
+    }
+
+    .footnote {
+      padding: 12px 16px 16px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .share-box {
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .share-box strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      main,
+      .topbar {
+        padding: 14px;
+      }
+
+      .summary-grid,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      header {
+        position: static;
+      }
+
+      button {
+        display: none;
+      }
+
+      body {
+        background: #ffffff;
+      }
+
+      section,
+      .metric {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Tax Calculator 2024-2025</h1>
+        <p class="subtitle">Mobile-friendly web calculator. Edit salary, exemption, slabs, investment, and tax payments.</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="resetBtn">Reset sample</button>
+        <button type="button" id="csvBtn">Download CSV</button>
+        <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="summary-grid" aria-live="polite">
+      <div class="metric">
+        <div class="label">Annual gross income</div>
+        <div class="value" id="grossMetric">0</div>
+        <div class="note">Sum of all monthly pay rows</div>
+      </div>
+      <div class="metric">
+        <div class="label">Taxable income</div>
+        <div class="value" id="taxableMetric">0</div>
+        <div class="note">Gross income less exemption</div>
+      </div>
+      <div class="metric">
+        <div class="label">Calculated tax</div>
+        <div class="value" id="taxMetric">0</div>
+        <div class="note">Progressive tax less rebate</div>
+      </div>
+      <div class="metric">
+        <div class="label">Remaining balance</div>
+        <div class="value" id="balanceMetric">0</div>
+        <div class="note">Calculated tax less paid tax</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <section>
+          <div class="section-head">
+            <h2>Monthly Salary</h2>
+            <span class="hint">Rows and defaults match the Excel sheet</span>
+          </div>
+          <div class="table-wrap">
+            <table id="salaryTable">
+              <thead></thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Annual Summary</h2>
+            <span class="hint">Amounts are recalculated automatically</span>
+          </div>
+          <div class="table-wrap">
+            <table id="summaryTable">
+              <thead>
+                <tr>
+                  <th>Particulars</th>
+                  <th>Amount</th>
+                  <th>Exempted</th>
+                  <th>Taxable</th>
+                  <th>Monthly average</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Tax Payment Tracker</h2>
+            <span class="hint">Use Dr. for payments already deducted</span>
+          </div>
+          <div class="table-wrap">
+            <table id="paymentTable">
+              <thead>
+                <tr>
+                  <th>SL</th>
+                  <th>Date</th>
+                  <th>Particulars</th>
+                  <th>Dr.</th>
+                  <th>Cr.</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section>
+          <div class="section-head">
+            <h2>Settings</h2>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Tax year</span>
+              <input id="taxYearInput" type="text" value="2024-2025">
+            </label>
+            <label>
+              <span>Total exemption</span>
+              <input id="exemptionInput" type="number" step="0.01" value="450000">
+            </label>
+            <label>
+              <span>PF employer match multiplier</span>
+              <input id="pfMultiplierInput" type="number" step="0.01" value="2">
+            </label>
+            <label>
+              <span>Additional investment</span>
+              <input id="extraInvestmentInput" type="number" step="0.01" value="172441.24">
+            </label>
+          </div>
+          <div class="footnote">The sample sheet calculates the full investment rebate target. This tool treats PF plus additional investment as actual investment, capped at 20% of taxable income.</div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Tax Slabs</h2>
+            <span class="hint">Editable</span>
+          </div>
+          <div class="table-wrap">
+            <table id="slabTable">
+              <thead>
+                <tr>
+                  <th>Slab amount</th>
+                  <th>Rate</th>
+                  <th>Tax</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Tax Result</h2>
+          </div>
+          <div class="result-row"><span>Tax before rebate</span><strong id="taxBeforeRebate">0</strong></div>
+          <div class="result-row"><span>Allowable investment, 20%</span><strong id="allowableInvestment">0</strong></div>
+          <div class="result-row"><span>PF counted as investment</span><strong id="pfInvestment">0</strong></div>
+          <div class="result-row"><span>Extra investment needed</span><strong id="investmentNeeded">0</strong></div>
+          <div class="result-row"><span>Investment rebate, 15%</span><strong id="rebateAmount">0</strong></div>
+          <div class="result-row highlight"><span>Calculated tax</span><strong id="calculatedTax">0</strong></div>
+          <div class="result-row"><span>Paid tax</span><strong id="paidTax">0</strong></div>
+          <div class="result-row highlight"><span>Balance / refund</span><strong id="balanceTax">0</strong></div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Next Month Tax</h2>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Current month tax</span>
+              <input id="currentTaxInput" type="number" step="0.01" value="7068">
+            </label>
+            <label>
+              <span>Last month tax</span>
+              <input id="lastTaxInput" type="number" step="0.01" value="4404">
+            </label>
+            <label>
+              <span>Period</span>
+              <input id="periodInput" type="number" step="1" value="12">
+            </label>
+            <label>
+              <span>Result</span>
+              <input id="nextTaxOutput" type="text" readonly>
+            </label>
+          </div>
+          <div class="result-row highlight"><span>Next month tax</span><strong id="nextMonthTax">0</strong></div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Share Online</h2>
+          </div>
+          <div class="share-box">
+            <div><strong>To use on mobile or another computer:</strong> upload this whole folder to a static web host and share the generated link.</div>
+            <div>Recommended quick option: Netlify Drop. Alternative: GitHub Pages or any normal website hosting.</div>
+            <div>Each person’s edits are saved only in their own browser.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const months = [
+      "1st", "2nd", "3rd", "4th", "5th", "6th",
+      "7th", "8th", "9th", "10th", "11th", "12th"
+    ];
+
+    const salaryRows = [
+      { key: "BS", label: "BS", values: [86530, 86530, 86530, 86530, 86530, 86530, 86530, 86530, 86530, 96914, 96914, 96914] },
+      { key: "HR", label: "HR", values: [43265, 43265, 43265, 43265, 43265, 43265, 43265, 43265, 43265, 48457, 48457, 48457] },
+      { key: "Con", label: "Con", values: [7500, 7500, 7500, 7500, 7500, 7500, 7500, 7500, 7500, 10000, 10000, 10000] },
+      { key: "Medical", label: "Medical", values: [6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000, 7500, 7500, 7500] },
+      { key: "LFA", label: "LFA", values: [60534, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { key: "FB", label: "FB", values: [0, 0, 0, 0, 0, 0, 0, 0, 86530, 0, 96914, 0] },
+      { key: "PB", label: "PB", values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 180873, 0, 0] },
+      { key: "PF", label: "PF", values: [8653, 8653, 8653, 8653, 8653, 8653, 8653, 8653, 8653, 9691.4, 9691.4, 9691.4] },
+      { key: "LE", label: "LE", values: [0, 0, 0, 0, 0, 0, 71648, 0, 0, 0, 0, 0] },
+      { key: "Other Addition", label: "Other Addition", values: [0, 0, 0, 0, 0, 0, 0, 86530, 0, 0, 0, 0] }
+    ];
+
+    const summaryRows = ["BS", "HR", "Con", "Medical", "LFA", "FB", "PB", "PF", "LE"];
+
+    const slabRows = [
+      { amount: 350000, rate: 0 },
+      { amount: 100000, rate: 0.05 },
+      { amount: 300000, rate: 0.10 },
+      { amount: 400000, rate: 0.15 },
+      { amount: 500000, rate: 0.20 },
+      { amount: 0, rate: 0.25, remainder: true }
+    ];
+
+    const paymentRows = [
+      { date: "2024-07-01", particulars: "Balance Bd", dr: 0, cr: 0 },
+      { date: "2024-07-31", particulars: "", dr: 0, cr: 0 },
+      { date: "2024-07-25", particulars: "July", dr: 9407, cr: 0 },
+      { date: "2024-08-24", particulars: "August", dr: 22426, cr: 0 },
+      { date: "2024-09-25", particulars: "September", dr: 9408, cr: 0 },
+      { date: "2024-10-25", particulars: "October", dr: 9408, cr: 0 },
+      { date: "2024-11-23", particulars: "November", dr: 9408, cr: 0 },
+      { date: "2024-12-24", particulars: "December", dr: 9408, cr: 0 },
+      { date: "2025-01-25", particulars: "January", dr: 11863, cr: 0 },
+      { date: "2025-02-25", particulars: "February", dr: 14805, cr: 0 },
+      { date: "2025-03-25", particulars: "March", dr: 8555, cr: 0 },
+      { date: "2025-04-16", particulars: "April (PB)", dr: 47566, cr: 0 },
+      { date: "2025-04-25", particulars: "April", dr: 13851, cr: 0 },
+      { date: "2025-05-25", particulars: "May", dr: 13851, cr: 0 },
+      { date: "2025-06-25", particulars: "June", dr: 2851, cr: 0 }
+    ];
+
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+
+    const storageKey = "tax-calculator-2024-2025-state";
+
+    const state = {
+      salary: clone(salaryRows),
+      slabs: clone(slabRows),
+      payments: clone(paymentRows)
+    };
+
+    const fmt = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+
+    function num(value) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function money(value) {
+      return fmt.format(Math.round((num(value) + Number.EPSILON) * 100) / 100);
+    }
+
+    function pct(value) {
+      return `${money(num(value) * 100)}%`;
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          salary: state.salary,
+          slabs: state.slabs,
+          payments: state.payments,
+          settings: {
+            taxYear: document.getElementById("taxYearInput").value,
+            exemption: document.getElementById("exemptionInput").value,
+            pfMultiplier: document.getElementById("pfMultiplierInput").value,
+            extraInvestment: document.getElementById("extraInvestmentInput").value,
+            currentTax: document.getElementById("currentTaxInput").value,
+            lastTax: document.getElementById("lastTaxInput").value,
+            period: document.getElementById("periodInput").value
+          }
+        };
+        localStorage.setItem(storageKey, JSON.stringify(payload));
+      } catch (error) {
+        // Some private browsers block local storage; the calculator still works for the current session.
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.salary)) state.salary = saved.salary;
+        if (Array.isArray(saved.slabs)) state.slabs = saved.slabs;
+        if (Array.isArray(saved.payments)) state.payments = saved.payments;
+        if (saved.settings) {
+          document.getElementById("taxYearInput").value = saved.settings.taxYear ?? "2024-2025";
+          document.getElementById("exemptionInput").value = saved.settings.exemption ?? 450000;
+          document.getElementById("pfMultiplierInput").value = saved.settings.pfMultiplier ?? 2;
+          document.getElementById("extraInvestmentInput").value = saved.settings.extraInvestment ?? 172441.24;
+          document.getElementById("currentTaxInput").value = saved.settings.currentTax ?? 7068;
+          document.getElementById("lastTaxInput").value = saved.settings.lastTax ?? 4404;
+          document.getElementById("periodInput").value = saved.settings.period ?? 12;
+        }
+      } catch (error) {
+        localStorage.removeItem(storageKey);
+      }
+    }
+
+    function rowTotal(row) {
+      return row.values.reduce((sum, item) => sum + num(item), 0);
+    }
+
+    function findSalary(key) {
+      return state.salary.find((row) => row.key === key);
+    }
+
+    function buildSalaryTable() {
+      const table = document.getElementById("salaryTable");
+      table.tHead.innerHTML = `<tr><th>Particulars</th>${months.map((m) => `<th>${m}</th>`).join("")}<th>Total</th></tr>`;
+      table.tBodies[0].innerHTML = state.salary.map((row, rowIndex) => `
+        <tr>
+          <td>${row.label}</td>
+          ${row.values.map((value, monthIndex) => `
+            <td><input class="salary-input compact-input" type="number" step="0.01" value="${value}" data-row="${rowIndex}" data-month="${monthIndex}"></td>
+          `).join("")}
+          <td id="salaryTotal-${rowIndex}">0</td>
+        </tr>
+      `).join("");
+      table.tFoot.innerHTML = `<tr><td>Total</td>${months.map((_, index) => `<td id="monthTotal-${index}">0</td>`).join("")}<td id="salaryGrandTotal">0</td></tr>`;
+
+      table.querySelectorAll(".salary-input").forEach((input) => {
+        input.addEventListener("input", (event) => {
+          const rowIndex = Number(event.target.dataset.row);
+          const monthIndex = Number(event.target.dataset.month);
+          state.salary[rowIndex].values[monthIndex] = num(event.target.value);
+          calculate();
+        });
+      });
+    }
+
+    function buildSummaryTable() {
+      const body = document.querySelector("#summaryTable tbody");
+      body.innerHTML = summaryRows.map((label) => `
+        <tr>
+          <td>${label}</td>
+          <td id="summaryAmount-${label}">0</td>
+          <td id="summaryExempt-${label}">0</td>
+          <td id="summaryTaxable-${label}">0</td>
+          <td id="summaryAverage-${label}">0</td>
+        </tr>
+      `).join("");
+      document.querySelector("#summaryTable tfoot").innerHTML = `
+        <tr>
+          <td>Total</td>
+          <td id="summaryAmountTotal">0</td>
+          <td id="summaryExemptTotal">0</td>
+          <td id="summaryTaxableTotal">0</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    function buildSlabTable() {
+      const body = document.querySelector("#slabTable tbody");
+      body.innerHTML = state.slabs.map((slab, index) => `
+        <tr>
+          <td>${slab.remainder ? "Remaining balance" : `<input class="slab-amount" type="number" step="0.01" value="${slab.amount}" data-index="${index}">`}</td>
+          <td><input class="slab-rate compact-input" type="number" step="0.0001" value="${slab.rate}" data-index="${index}"></td>
+          <td id="slabTax-${index}">0</td>
+        </tr>
+      `).join("");
+      document.querySelector("#slabTable tfoot").innerHTML = `<tr><td colspan="2">Tax before rebate</td><td id="slabTotalTax">0</td></tr>`;
+
+      body.querySelectorAll(".slab-amount").forEach((input) => {
+        input.addEventListener("input", (event) => {
+          state.slabs[Number(event.target.dataset.index)].amount = num(event.target.value);
+          calculate();
+        });
+      });
+      body.querySelectorAll(".slab-rate").forEach((input) => {
+        input.addEventListener("input", (event) => {
+          state.slabs[Number(event.target.dataset.index)].rate = num(event.target.value);
+          calculate();
+        });
+      });
+    }
+
+    function buildPaymentTable() {
+      const body = document.querySelector("#paymentTable tbody");
+      body.innerHTML = state.payments.map((payment, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td><input class="payment-date" type="date" value="${payment.date}" data-index="${index}"></td>
+          <td><input class="payment-particulars" type="text" value="${payment.particulars}" data-index="${index}"></td>
+          <td><input class="payment-dr" type="number" step="0.01" value="${payment.dr}" data-index="${index}"></td>
+          <td><input class="payment-cr" type="number" step="0.01" value="${payment.cr}" data-index="${index}"></td>
+          <td id="paymentBalance-${index}">0</td>
+        </tr>
+      `).join("");
+      document.querySelector("#paymentTable tfoot").innerHTML = `<tr><td colspan="3">Paid tax</td><td id="paymentDrTotal">0</td><td id="paymentCrTotal">0</td><td id="paymentBalanceTotal">0</td></tr>`;
+
+      body.querySelectorAll("input").forEach((input) => {
+        input.addEventListener("input", (event) => {
+          const index = Number(event.target.dataset.index);
+          const payment = state.payments[index];
+          if (event.target.classList.contains("payment-date")) payment.date = event.target.value;
+          if (event.target.classList.contains("payment-particulars")) payment.particulars = event.target.value;
+          if (event.target.classList.contains("payment-dr")) payment.dr = num(event.target.value);
+          if (event.target.classList.contains("payment-cr")) payment.cr = num(event.target.value);
+          calculate();
+        });
+      });
+    }
+
+    function calculateTax(taxableIncome) {
+      let remaining = Math.max(0, taxableIncome);
+      let totalTax = 0;
+      const taxes = [];
+      state.slabs.forEach((slab) => {
+        const taxableForSlab = slab.remainder ? remaining : Math.min(remaining, Math.max(0, num(slab.amount)));
+        const tax = taxableForSlab * num(slab.rate);
+        taxes.push({ taxableForSlab, tax });
+        totalTax += tax;
+        remaining = Math.max(0, remaining - taxableForSlab);
+      });
+      return { totalTax, taxes };
+    }
+
+    function calculate() {
+      const grossIncome = summaryRows.reduce((sum, key) => sum + rowTotal(findSalary(key)), 0);
+      const exemption = Math.max(0, num(document.getElementById("exemptionInput").value));
+      const taxableIncome = Math.max(0, grossIncome - exemption);
+      const pfTotal = rowTotal(findSalary("PF"));
+      const pfMultiplier = num(document.getElementById("pfMultiplierInput").value);
+      const pfInvestment = Math.max(0, pfTotal * pfMultiplier);
+      const extraInvestment = Math.max(0, num(document.getElementById("extraInvestmentInput").value));
+      const allowableInvestment = taxableIncome * 0.20;
+      const effectiveInvestment = Math.min(allowableInvestment, pfInvestment + extraInvestment);
+      const investmentNeeded = Math.max(0, allowableInvestment - pfInvestment);
+      const { totalTax: taxBeforeRebate, taxes } = calculateTax(taxableIncome);
+      const rebate = effectiveInvestment * 0.15;
+      const calculatedTax = Math.max(0, taxBeforeRebate - rebate);
+
+      state.salary.forEach((row, rowIndex) => {
+        document.getElementById(`salaryTotal-${rowIndex}`).textContent = money(rowTotal(row));
+      });
+      months.forEach((_, monthIndex) => {
+        const total = state.salary.reduce((sum, row) => sum + num(row.values[monthIndex]), 0);
+        document.getElementById(`monthTotal-${monthIndex}`).textContent = money(total);
+      });
+      document.getElementById("salaryGrandTotal").textContent = money(state.salary.reduce((sum, row) => sum + rowTotal(row), 0));
+
+      summaryRows.forEach((key) => {
+        const amount = rowTotal(findSalary(key));
+        const exempt = 0;
+        document.getElementById(`summaryAmount-${key}`).textContent = money(amount);
+        document.getElementById(`summaryExempt-${key}`).textContent = money(exempt);
+        document.getElementById(`summaryTaxable-${key}`).textContent = money(amount - exempt);
+        document.getElementById(`summaryAverage-${key}`).textContent = money(amount / 12);
+      });
+      document.getElementById("summaryAmountTotal").textContent = money(grossIncome);
+      document.getElementById("summaryExemptTotal").textContent = money(exemption);
+      document.getElementById("summaryTaxableTotal").textContent = money(taxableIncome);
+
+      taxes.forEach((item, index) => {
+        document.getElementById(`slabTax-${index}`).textContent = money(item.tax);
+      });
+      document.getElementById("slabTotalTax").textContent = money(taxBeforeRebate);
+
+      let balance = calculatedTax;
+      let paidTax = 0;
+      let creditTotal = 0;
+      state.payments.forEach((payment, index) => {
+        paidTax += num(payment.dr);
+        creditTotal += num(payment.cr);
+        balance += num(payment.cr) - num(payment.dr);
+        document.getElementById(`paymentBalance-${index}`).textContent = money(balance);
+      });
+      document.getElementById("paymentDrTotal").textContent = money(paidTax);
+      document.getElementById("paymentCrTotal").textContent = money(creditTotal);
+      document.getElementById("paymentBalanceTotal").textContent = money(balance);
+
+      document.getElementById("grossMetric").textContent = money(grossIncome);
+      document.getElementById("taxableMetric").textContent = money(taxableIncome);
+      document.getElementById("taxMetric").textContent = money(calculatedTax);
+      document.getElementById("balanceMetric").textContent = money(balance);
+      document.getElementById("balanceMetric").className = `value ${balance < 0 ? "negative" : "positive"}`;
+
+      document.getElementById("taxBeforeRebate").textContent = money(taxBeforeRebate);
+      document.getElementById("allowableInvestment").textContent = money(allowableInvestment);
+      document.getElementById("pfInvestment").textContent = money(pfInvestment);
+      document.getElementById("investmentNeeded").textContent = money(investmentNeeded);
+      document.getElementById("rebateAmount").textContent = money(rebate);
+      document.getElementById("calculatedTax").textContent = money(calculatedTax);
+      document.getElementById("paidTax").textContent = money(paidTax);
+      document.getElementById("balanceTax").textContent = `${balance < 0 ? "Refund " : ""}${money(Math.abs(balance))}`;
+      document.getElementById("balanceTax").className = balance < 0 ? "negative" : "positive";
+
+      const currentTax = num(document.getElementById("currentTaxInput").value);
+      const lastTax = num(document.getElementById("lastTaxInput").value);
+      const period = num(document.getElementById("periodInput").value) || 1;
+      const helperResult = (currentTax - lastTax) / period;
+      const nextMonthTax = helperResult + lastTax;
+      document.getElementById("nextTaxOutput").value = money(helperResult);
+      document.getElementById("nextMonthTax").textContent = money(nextMonthTax);
+      saveState();
+    }
+
+    function downloadCsv() {
+      const rows = [];
+      rows.push(["Tax year", document.getElementById("taxYearInput").value]);
+      rows.push([]);
+      rows.push(["Monthly Salary", ...months, "Total"]);
+      state.salary.forEach((row) => rows.push([row.label, ...row.values, rowTotal(row)]));
+      rows.push([]);
+      rows.push(["Summary"]);
+      rows.push(["Annual gross income", document.getElementById("grossMetric").textContent]);
+      rows.push(["Taxable income", document.getElementById("taxableMetric").textContent]);
+      rows.push(["Calculated tax", document.getElementById("taxMetric").textContent]);
+      rows.push(["Remaining balance", document.getElementById("balanceMetric").textContent]);
+      const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `tax-calculator-${document.getElementById("taxYearInput").value || "export"}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetSample() {
+      state.salary = clone(salaryRows);
+      state.slabs = clone(slabRows);
+      state.payments = clone(paymentRows);
+      document.getElementById("taxYearInput").value = "2024-2025";
+      document.getElementById("exemptionInput").value = 450000;
+      document.getElementById("pfMultiplierInput").value = 2;
+      document.getElementById("extraInvestmentInput").value = 172441.24;
+      document.getElementById("currentTaxInput").value = 7068;
+      document.getElementById("lastTaxInput").value = 4404;
+      document.getElementById("periodInput").value = 12;
+      buildSalaryTable();
+      buildSlabTable();
+      buildPaymentTable();
+      calculate();
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", resetSample);
+    document.getElementById("csvBtn").addEventListener("click", downloadCsv);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    ["taxYearInput", "exemptionInput", "pfMultiplierInput", "extraInvestmentInput", "currentTaxInput", "lastTaxInput", "periodInput"]
+      .forEach((id) => document.getElementById(id).addEventListener("input", calculate));
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    loadSavedState();
+    buildSalaryTable();
+    buildSummaryTable();
+    buildSlabTable();
+    buildPaymentTable();
+    calculate();
+  </script>
+</body>
+</html>

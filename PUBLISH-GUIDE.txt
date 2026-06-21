@@ -1,0 +1,22 @@
+Tax Calculator - How to make it accessible to everyone
+
+Best quick option: Netlify Drop
+
+1. Open https://app.netlify.com/drop in a browser.
+2. Drag and drop this full folder: tax-calculator-web
+3. Netlify will create a public website link.
+4. Share that link with mobile users and other computer users.
+
+Alternative option: GitHub Pages
+
+1. Create a GitHub repository.
+2. Upload the files inside this folder.
+3. Turn on GitHub Pages for the repository.
+4. Share the generated GitHub Pages link.
+
+Important notes
+
+- The calculator is interactive only when opened as a web page, not as a document preview.
+- Keep index.html, manifest.json, and sw.js together in the same folder.
+- Each user's edits are saved in their own browser only.
+- No server, database, or login is required.
