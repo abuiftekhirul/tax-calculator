@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f7a5a">
   <link rel="manifest" href="manifest.json">
-  <title>Tax Calculator 2024-2025</title>
+  <title>Tax Calculator_bKash Employee</title>
   <style>
     :root {
       color-scheme: light;
@@ -50,6 +50,33 @@
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 16px;
       align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      background: linear-gradient(135deg, #e2136e, #8f0f52);
+      box-shadow: 0 8px 18px rgba(226, 19, 110, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .logo-mark span {
+      display: block;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0;
+      line-height: 1;
     }
 
     h1 {
@@ -250,6 +277,13 @@
       gap: 12px;
     }
 
+    .employee-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 16px 16px;
+    }
+
     label {
       display: grid;
       gap: 6px;
@@ -329,7 +363,8 @@
       }
 
       .summary-grid,
-      .form-grid {
+      .form-grid,
+      .employee-actions {
         grid-template-columns: 1fr;
       }
     }
@@ -357,9 +392,12 @@
 <body>
   <header>
     <div class="topbar">
-      <div>
-        <h1>Tax Calculator 2024-2025</h1>
-        <p class="subtitle">Mobile-friendly web calculator. Edit salary, exemption, slabs, investment, and tax payments.</p>
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true"><span>৳</span></div>
+        <div>
+          <h1>Tax Calculator_bKash Employee</h1>
+          <p class="subtitle">Employee-wise mobile calculator for salary, exemption, slabs, investment, and tax payments.</p>
+        </div>
       </div>
       <div class="actions">
         <button type="button" id="clearBtn" class="danger">Clear all data</button>
@@ -459,12 +497,38 @@
       <aside>
         <section>
           <div class="section-head">
+            <h2>Employee</h2>
+            <span class="hint">Separate calculator per employee</span>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Select employee</span>
+              <select id="employeeSelect"></select>
+            </label>
+            <label>
+              <span>Employee name</span>
+              <input id="employeeNameInput" type="text" value="Employee 1">
+            </label>
+          </div>
+          <div class="employee-actions">
+            <button type="button" id="addEmployeeBtn">Add employee</button>
+            <button type="button" id="duplicateEmployeeBtn">Duplicate</button>
+            <button type="button" id="deleteEmployeeBtn" class="danger">Delete</button>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
             <h2>Settings</h2>
           </div>
           <div class="form-grid">
             <label>
               <span>Tax year</span>
-              <input id="taxYearInput" type="text" value="2024-2025">
+              <select id="taxYearInput">
+                <option value="2024-2025">2024-2025</option>
+                <option value="2025-2026">2025-2026</option>
+                <option value="2026-2027">2026-2027</option>
+              </select>
             </label>
             <label>
               <span>Total exemption</span>
@@ -616,12 +680,16 @@
     }));
 
     const storageKey = "tax-calculator-2024-2025-state";
+    const appStorageKey = "tax-calculator-bkash-employee-v3";
 
     const state = {
       salary: blankSalaryData(),
       slabs: clone(slabRows),
       payments: blankPaymentData()
     };
+
+    let employees = [];
+    let currentEmployeeId = "";
 
     const fmt = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 0,
@@ -641,23 +709,108 @@
       return `${money(num(value) * 100)}%`;
     }
 
+    function defaultSettings() {
+      return {
+        taxYear: "2024-2025",
+        exemption: 450000,
+        pfMultiplier: 2,
+        extraInvestment: 0,
+        currentTax: 0,
+        lastTax: 0,
+        period: 12
+      };
+    }
+
+    function sampleSettings() {
+      return {
+        taxYear: "2024-2025",
+        exemption: 450000,
+        pfMultiplier: 2,
+        extraInvestment: 172441.24,
+        currentTax: 7068,
+        lastTax: 4404,
+        period: 12
+      };
+    }
+
+    function createEmployee(name = "Employee 1", useSample = false) {
+      return {
+        id: `emp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        name,
+        salary: useSample ? clone(salaryRows) : blankSalaryData(),
+        slabs: clone(slabRows),
+        payments: useSample ? clone(paymentRows) : blankPaymentData(),
+        settings: useSample ? sampleSettings() : defaultSettings()
+      };
+    }
+
+    function getCurrentEmployee() {
+      return employees.find((employee) => employee.id === currentEmployeeId);
+    }
+
+    function currentSettingsFromInputs() {
+      return {
+        taxYear: document.getElementById("taxYearInput").value,
+        exemption: document.getElementById("exemptionInput").value,
+        pfMultiplier: document.getElementById("pfMultiplierInput").value,
+        extraInvestment: document.getElementById("extraInvestmentInput").value,
+        currentTax: document.getElementById("currentTaxInput").value,
+        lastTax: document.getElementById("lastTaxInput").value,
+        period: document.getElementById("periodInput").value
+      };
+    }
+
+    function applySettings(settings = defaultSettings()) {
+      const merged = { ...defaultSettings(), ...settings };
+      document.getElementById("taxYearInput").value = merged.taxYear;
+      document.getElementById("exemptionInput").value = merged.exemption;
+      document.getElementById("pfMultiplierInput").value = merged.pfMultiplier;
+      document.getElementById("extraInvestmentInput").value = merged.extraInvestment;
+      document.getElementById("currentTaxInput").value = merged.currentTax;
+      document.getElementById("lastTaxInput").value = merged.lastTax;
+      document.getElementById("periodInput").value = merged.period;
+    }
+
+    function saveCurrentEmployeeData() {
+      const employee = getCurrentEmployee();
+      if (!employee) return;
+      employee.salary = clone(state.salary);
+      employee.slabs = clone(state.slabs);
+      employee.payments = clone(state.payments);
+      employee.settings = currentSettingsFromInputs();
+      employee.name = document.getElementById("employeeNameInput").value.trim() || employee.name || "Employee";
+    }
+
+    function loadEmployee(employeeId) {
+      const employee = employees.find((item) => item.id === employeeId) || employees[0];
+      if (!employee) return;
+      currentEmployeeId = employee.id;
+      state.salary = clone(employee.salary || blankSalaryData());
+      state.slabs = clone(employee.slabs || slabRows);
+      state.payments = clone(employee.payments || blankPaymentData());
+      document.getElementById("employeeNameInput").value = employee.name || "Employee";
+      applySettings(employee.settings);
+      buildSalaryTable();
+      buildSlabTable();
+      buildPaymentTable();
+      updateEmployeeControls();
+      calculate();
+    }
+
+    function updateEmployeeControls() {
+      const select = document.getElementById("employeeSelect");
+      select.innerHTML = employees.map((employee, index) => {
+        const label = employee.name || `Employee ${index + 1}`;
+        return `<option value="${employee.id}">${label}</option>`;
+      }).join("");
+      select.value = currentEmployeeId;
+      document.getElementById("deleteEmployeeBtn").disabled = employees.length <= 1;
+    }
+
     function saveState() {
       try {
-        const payload = {
-          salary: state.salary,
-          slabs: state.slabs,
-          payments: state.payments,
-          settings: {
-            taxYear: document.getElementById("taxYearInput").value,
-            exemption: document.getElementById("exemptionInput").value,
-            pfMultiplier: document.getElementById("pfMultiplierInput").value,
-            extraInvestment: document.getElementById("extraInvestmentInput").value,
-            currentTax: document.getElementById("currentTaxInput").value,
-            lastTax: document.getElementById("lastTaxInput").value,
-            period: document.getElementById("periodInput").value
-          }
-        };
-        localStorage.setItem(storageKey, JSON.stringify(payload));
+        saveCurrentEmployeeData();
+        localStorage.setItem(appStorageKey, JSON.stringify({ currentEmployeeId, employees }));
       } catch (error) {
         // Some private browsers block local storage; the calculator still works for the current session.
       }
@@ -665,23 +818,36 @@
 
     function loadSavedState() {
       try {
-        const raw = localStorage.getItem(storageKey);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (Array.isArray(saved.salary)) state.salary = saved.salary;
-        if (Array.isArray(saved.slabs)) state.slabs = saved.slabs;
-        if (Array.isArray(saved.payments)) state.payments = saved.payments;
-        if (saved.settings) {
-          document.getElementById("taxYearInput").value = saved.settings.taxYear ?? "2024-2025";
-          document.getElementById("exemptionInput").value = saved.settings.exemption ?? 450000;
-          document.getElementById("pfMultiplierInput").value = saved.settings.pfMultiplier ?? 2;
-          document.getElementById("extraInvestmentInput").value = saved.settings.extraInvestment ?? 172441.24;
-          document.getElementById("currentTaxInput").value = saved.settings.currentTax ?? 7068;
-          document.getElementById("lastTaxInput").value = saved.settings.lastTax ?? 4404;
-          document.getElementById("periodInput").value = saved.settings.period ?? 12;
+        const raw = localStorage.getItem(appStorageKey);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (Array.isArray(saved.employees) && saved.employees.length) {
+            employees = saved.employees;
+            currentEmployeeId = saved.currentEmployeeId || employees[0].id;
+            loadEmployee(currentEmployeeId);
+            return;
+          }
         }
+
+        const legacyRaw = localStorage.getItem(storageKey);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          const migrated = createEmployee("Employee 1", false);
+          if (Array.isArray(legacy.salary)) migrated.salary = legacy.salary;
+          if (Array.isArray(legacy.slabs)) migrated.slabs = legacy.slabs;
+          if (Array.isArray(legacy.payments)) migrated.payments = legacy.payments;
+          if (legacy.settings) migrated.settings = legacy.settings;
+          employees = [migrated];
+        } else {
+          employees = [createEmployee("Employee 1", false)];
+        }
+        currentEmployeeId = employees[0].id;
+        loadEmployee(currentEmployeeId);
       } catch (error) {
-        localStorage.removeItem(storageKey);
+        localStorage.removeItem(appStorageKey);
+        employees = [createEmployee("Employee 1", false)];
+        currentEmployeeId = employees[0].id;
+        loadEmployee(currentEmployeeId);
       }
     }
 
@@ -887,6 +1053,7 @@
 
     function downloadCsv() {
       const rows = [];
+      rows.push(["Employee", document.getElementById("employeeNameInput").value || "Employee"]);
       rows.push(["Tax year", document.getElementById("taxYearInput").value]);
       rows.push([]);
       rows.push(["Monthly Salary", ...months, "Total"]);
@@ -916,15 +1083,19 @@
     }
 
     function clearAllData() {
-      if (!confirm("Clear all salary, payment, investment, and saved browser data?")) return;
+      if (!confirm("Clear all employee, salary, payment, investment, and saved browser data?")) return;
       try {
         localStorage.removeItem(storageKey);
+        localStorage.removeItem(appStorageKey);
       } catch (error) {
         // Continue even when browser storage is unavailable.
       }
+      employees = [createEmployee("Employee 1", false)];
+      currentEmployeeId = employees[0].id;
       state.salary = blankSalaryRows();
       state.slabs = clone(slabRows);
       state.payments = blankPaymentRows();
+      document.getElementById("employeeNameInput").value = "Employee 1";
       document.getElementById("taxYearInput").value = "2024-2025";
       document.getElementById("exemptionInput").value = 450000;
       document.getElementById("pfMultiplierInput").value = 2;
@@ -935,6 +1106,7 @@
       buildSalaryTable();
       buildSlabTable();
       buildPaymentTable();
+      updateEmployeeControls();
       calculate();
     }
 
@@ -942,19 +1114,54 @@
       state.salary = clone(salaryRows);
       state.slabs = clone(slabRows);
       state.payments = clone(paymentRows);
-      document.getElementById("taxYearInput").value = "2024-2025";
-      document.getElementById("exemptionInput").value = 450000;
-      document.getElementById("pfMultiplierInput").value = 2;
-      document.getElementById("extraInvestmentInput").value = 172441.24;
-      document.getElementById("currentTaxInput").value = 7068;
-      document.getElementById("lastTaxInput").value = 4404;
-      document.getElementById("periodInput").value = 12;
+      applySettings(sampleSettings());
       buildSalaryTable();
       buildSlabTable();
       buildPaymentTable();
       calculate();
     }
 
+    function addEmployee() {
+      saveCurrentEmployeeData();
+      const employee = createEmployee(`Employee ${employees.length + 1}`, false);
+      employees.push(employee);
+      loadEmployee(employee.id);
+    }
+
+    function duplicateEmployee() {
+      saveCurrentEmployeeData();
+      const current = getCurrentEmployee();
+      if (!current) return;
+      const copy = clone(current);
+      copy.id = `emp-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      copy.name = `${current.name || "Employee"} Copy`;
+      employees.push(copy);
+      loadEmployee(copy.id);
+    }
+
+    function deleteEmployee() {
+      if (employees.length <= 1) return;
+      const current = getCurrentEmployee();
+      if (!confirm(`Delete ${current?.name || "this employee"} data?`)) return;
+      const oldIndex = employees.findIndex((employee) => employee.id === currentEmployeeId);
+      employees = employees.filter((employee) => employee.id !== currentEmployeeId);
+      const next = employees[Math.max(0, oldIndex - 1)] || employees[0];
+      loadEmployee(next.id);
+    }
+
+    document.getElementById("employeeSelect").addEventListener("change", (event) => {
+      saveCurrentEmployeeData();
+      loadEmployee(event.target.value);
+    });
+    document.getElementById("employeeNameInput").addEventListener("input", () => {
+      const employee = getCurrentEmployee();
+      if (employee) employee.name = document.getElementById("employeeNameInput").value.trim() || "Employee";
+      updateEmployeeControls();
+      saveState();
+    });
+    document.getElementById("addEmployeeBtn").addEventListener("click", addEmployee);
+    document.getElementById("duplicateEmployeeBtn").addEventListener("click", duplicateEmployee);
+    document.getElementById("deleteEmployeeBtn").addEventListener("click", deleteEmployee);
     document.getElementById("clearBtn").addEventListener("click", clearAllData);
     document.getElementById("resetBtn").addEventListener("click", resetSample);
     document.getElementById("csvBtn").addEventListener("click", downloadCsv);
@@ -966,12 +1173,8 @@
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    loadSavedState();
-    buildSalaryTable();
     buildSummaryTable();
-    buildSlabTable();
-    buildPaymentTable();
-    calculate();
+    loadSavedState();
   </script>
 </body>
 </html>

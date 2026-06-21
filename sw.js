@@ -1,4 +1,4 @@
-const CACHE_NAME = "tax-calculator-v2";
+const CACHE_NAME = "tax-calculator-v3";
 const FILES = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
