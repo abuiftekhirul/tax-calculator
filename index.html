@@ -88,6 +88,12 @@
       color: #ffffff;
     }
 
+    button.danger {
+      background: #fff1f1;
+      border-color: #f1b5b5;
+      color: #9f1d1d;
+    }
+
     button:hover {
       border-color: var(--accent);
     }
@@ -356,7 +362,8 @@
         <p class="subtitle">Mobile-friendly web calculator. Edit salary, exemption, slabs, investment, and tax payments.</p>
       </div>
       <div class="actions">
-        <button type="button" id="resetBtn">Reset sample</button>
+        <button type="button" id="clearBtn" class="danger">Clear all data</button>
+        <button type="button" id="resetBtn">Load sample</button>
         <button type="button" id="csvBtn">Download CSV</button>
         <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
       </div>
@@ -597,13 +604,23 @@
     ];
 
     const clone = (value) => JSON.parse(JSON.stringify(value));
+    const blankSalaryData = () => salaryRows.map((row) => ({
+      ...row,
+      values: row.values.map(() => 0)
+    }));
+    const blankPaymentData = () => paymentRows.map(() => ({
+      date: "",
+      particulars: "",
+      dr: 0,
+      cr: 0
+    }));
 
     const storageKey = "tax-calculator-2024-2025-state";
 
     const state = {
-      salary: clone(salaryRows),
+      salary: blankSalaryData(),
       slabs: clone(slabRows),
-      payments: clone(paymentRows)
+      payments: blankPaymentData()
     };
 
     const fmt = new Intl.NumberFormat("en-US", {
@@ -890,6 +907,37 @@
       URL.revokeObjectURL(url);
     }
 
+    function blankSalaryRows() {
+      return blankSalaryData();
+    }
+
+    function blankPaymentRows() {
+      return blankPaymentData();
+    }
+
+    function clearAllData() {
+      if (!confirm("Clear all salary, payment, investment, and saved browser data?")) return;
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (error) {
+        // Continue even when browser storage is unavailable.
+      }
+      state.salary = blankSalaryRows();
+      state.slabs = clone(slabRows);
+      state.payments = blankPaymentRows();
+      document.getElementById("taxYearInput").value = "2024-2025";
+      document.getElementById("exemptionInput").value = 450000;
+      document.getElementById("pfMultiplierInput").value = 2;
+      document.getElementById("extraInvestmentInput").value = 0;
+      document.getElementById("currentTaxInput").value = 0;
+      document.getElementById("lastTaxInput").value = 0;
+      document.getElementById("periodInput").value = 12;
+      buildSalaryTable();
+      buildSlabTable();
+      buildPaymentTable();
+      calculate();
+    }
+
     function resetSample() {
       state.salary = clone(salaryRows);
       state.slabs = clone(slabRows);
@@ -907,6 +955,7 @@
       calculate();
     }
 
+    document.getElementById("clearBtn").addEventListener("click", clearAllData);
     document.getElementById("resetBtn").addEventListener("click", resetSample);
     document.getElementById("csvBtn").addEventListener("click", downloadCsv);
     document.getElementById("printBtn").addEventListener("click", () => window.print());
